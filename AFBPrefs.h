@@ -1,0 +1,36 @@
+#import <Foundation/Foundation.h>
+#include <roothide.h>
+#include <sys/stat.h>
+
+// Settings live in a plist inside jbroot instead of going through cfprefsd: cfprefsd denies sandboxed processes
+// (PassbookUIService, Wallet) the tweak's domain, but they can read files inside jbroot.
+
+#define AFB_ENABLED      @"Enabled"
+#define AFB_BLOCKED_APPS @"BlockedApps"
+#define AFB_MAX_JUMP     @"MaxJump"
+#define AFB_DEBUG_LOG    @"Debug"
+
+#define AFB_DEFAULT_MAX_JUMP 0.15f
+
+static inline NSString *AFBPrefsPath(void) {
+    return jbroot(@"/var/mobile/Library/Preferences/com.qn.antiflashbang.plist");
+}
+
+// Parsed again only when the file changed (the plist is written atomically, so every save is a new inode):
+// changes in Settings apply at once without parsing on every brightness change.
+static inline NSDictionary *AFBPrefsLoad(void) {
+    static NSDictionary *cached;
+    static struct stat cachedStat;
+    NSString *path = AFBPrefsPath();
+    struct stat st;
+    if (stat(path.fileSystemRepresentation, &st) != 0) {
+        cached = nil;
+        return @{};
+    }
+    if (!cached || st.st_ino != cachedStat.st_ino || st.st_size != cachedStat.st_size ||
+        st.st_mtimespec.tv_sec != cachedStat.st_mtimespec.tv_sec || st.st_mtimespec.tv_nsec != cachedStat.st_mtimespec.tv_nsec) {
+        cached = [NSDictionary dictionaryWithContentsOfFile:path] ?: @{};
+        cachedStat = st;
+    }
+    return cached;
+}

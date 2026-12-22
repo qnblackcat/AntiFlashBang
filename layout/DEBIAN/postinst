@@ -1,0 +1,3 @@
+#!/bin/sh
+killall PassbookUIService PassbookUISceneService Passbook 2>/dev/null
+exit 0

@@ -1,0 +1,14 @@
+#!/bin/sh
+case "$1" in
+	remove|purge)
+		killall PassbookUIService PassbookUISceneService Passbook 2>/dev/null
+		# delete the debug log (Settings → Debug log); directories as in AFBLogDirectories in AFBLog.m
+		for root in "" /var/jb "$JBROOT" /rootfs; do
+			rm -rf "$root/var/mobile/Library/Caches/AntiFlashBang" \
+				"$root/var/tmp/AntiFlashBang" \
+				"$root/var/mobile/tmp/AntiFlashBang" \
+				"$root/private/var/mobile/tmp/AntiFlashBang" 2>/dev/null
+		done
+		;;
+esac
+exit 0

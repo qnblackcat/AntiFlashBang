@@ -1,0 +1,9 @@
+Package: com.qn.antiflashbang
+Name: AntiFlashBang
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Prevent chosen apps from raising the screen brightness (QR codes, cards, tickets...).
+Maintainer: Qn <qnblackcat@gmail.com>
+Author: Qn <qnblackcat@gmail.com>
+Section: Tweaks
+Depends: mobilesubstrate, preferenceloader, com.opa334.altlist, firmware (>= 14.0)

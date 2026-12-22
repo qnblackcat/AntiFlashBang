@@ -1,0 +1,121 @@
+#import "AFBRootListController.h"
+#import <Preferences/PSSpecifier.h>
+#import <dlfcn.h>
+#include <sys/utsname.h>
+#import "../AFBPrefs.h"
+#import "../AFBLog.h"
+
+#define AFBLogCopyMaxBytes (200 * 1024)
+
+@implementation AFBRootListController {
+    NSArray<PSSpecifier *> *_logRows;
+}
+
+- (NSArray *)specifiers {
+    if (!_specifiers) {
+        // Load AltList before reading the plist: the `detail` class name is resolved while loading.
+        dlopen(jbroot(@"/Library/Frameworks/AltList.framework/AltList").fileSystemRepresentation, RTLD_NOW);
+        NSMutableArray *specs = [[self loadSpecifiersFromPlistName:@"Root" target:self] mutableCopy];
+        NSMutableArray *logRows = [NSMutableArray array];
+        for (PSSpecifier *spec in specs) {
+            if ([@[@"shareLog", @"copyLog", @"clearLog"] containsObject:spec.identifier]) [logRows addObject:spec];
+        }
+        _logRows = logRows;
+        if (![AFBPrefsLoad()[AFB_DEBUG_LOG] boolValue]) [specs removeObjectsInArray:logRows];
+        _specifiers = specs;
+    }
+    return _specifiers;
+}
+
+// Write straight to the plist in jbroot (see AFBPrefs.h). AltList's app picker reads and writes through these two.
+- (id)readPreferenceValue:(PSSpecifier *)specifier {
+    return AFBPrefsLoad()[specifier.properties[@"key"]] ?: specifier.properties[@"default"];
+}
+
+- (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
+    NSMutableDictionary *prefs = [AFBPrefsLoad() mutableCopy];
+    prefs[specifier.properties[@"key"]] = value;
+    NSString *path = AFBPrefsPath();
+    [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent
+                            withIntermediateDirectories:YES attributes:nil error:NULL];
+    if (![prefs writeToFile:path atomically:YES]) NSLog(@"[AntiFlashBang] couldn't write %@", path);
+
+    if (![specifier.identifier isEqualToString:@"debugSwitch"]) return;
+    if (![value boolValue]) AFBLogFileClear();   // after the write above, so no process is still logging
+    if (!_logRows.count) return;
+    if (![value boolValue]) {
+        [self removeContiguousSpecifiers:_logRows animated:YES];
+    } else if (![self specifierForID:@"shareLog"]) {
+        [self insertContiguousSpecifiers:_logRows afterSpecifier:[self specifierForID:@"debugSwitch"] animated:YES];
+    }
+}
+
+#pragma mark - About
+
+- (void)openURLString:(NSString *)string {
+    [UIApplication.sharedApplication openURL:[NSURL URLWithString:string] options:@{} completionHandler:nil];
+}
+
+- (void)openSourceCode {
+    [self openURLString:@"https://github.com/qnblackcat/AntiFlashBang"];
+}
+
+- (void)openTwitter {
+    [self openURLString:@"https://x.com/t70438299"];
+}
+
+- (NSString *)tweakVersion:(PSSpecifier *)specifier {
+    return @AFB_VERSION;
+}
+
+#pragma mark - Log
+
+- (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+// nil (after telling the user) if there is nothing to send yet.
+- (NSString *)debugLogForSending {
+    NSString *log = AFBLogFileRead(AFBLogCopyMaxBytes);
+    if (!log.length) {
+        [self showAlertWithTitle:@"No log yet" message:@"Turn on Debug log, reproduce the problem, then try again."];
+        return nil;
+    }
+    struct utsname system;
+    uname(&system);
+    NSString *header = [NSString stringWithFormat:@"AntiFlashBang debug log, iOS %@, %s\n", UIDevice.currentDevice.systemVersion, system.machine];
+    return [header stringByAppendingString:log];
+}
+
+- (void)copyDebugLog {
+    NSString *log = [self debugLogForSending];
+    if (!log) return;
+    UIPasteboard.generalPasteboard.string = log;
+    [self showAlertWithTitle:@"Log copied" message:nil];
+}
+
+- (void)shareDebugLog {
+    NSString *log = [self debugLogForSending];
+    if (!log) return;
+    NSURL *url = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"AntiFlashBang-debug-log.txt"]];
+    if (![log writeToURL:url atomically:YES encoding:NSUTF8StringEncoding error:NULL]) {
+        [self showAlertWithTitle:@"Couldn't write the log file" message:nil];
+        return;
+    }
+    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[url] applicationActivities:nil];
+    sheet.popoverPresentationController.sourceView = self.view;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
+- (void)clearDebugLog {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Delete the debug log?" message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Delete" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+        AFBLogFileClear();
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+@end

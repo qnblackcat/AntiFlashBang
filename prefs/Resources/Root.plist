@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>AntiFlashBang</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>✅ General</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Enabled</string>
+			<key>defaults</key>
+			<string>com.qn.antiflashbang</string>
+			<key>key</key>
+			<string>Enabled</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>📱 Apps</string>
+			<key>footerText</key>
+			<string>Only the apps you turn on are blocked from raising the screen brightness. None are blocked by default
+Changes apply immediately</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>label</key>
+			<string>Blocked apps</string>
+			<key>detail</key>
+			<string>ATLApplicationListMultiSelectionController</string>
+			<key>defaults</key>
+			<string>com.qn.antiflashbang</string>
+			<key>key</key>
+			<string>BlockedApps</string>
+			<key>default</key>
+			<array/>
+			<key>defaultApplicationSwitchValue</key>
+			<false/>
+			<key>useSearchBar</key>
+			<true/>
+			<key>showIdentifiersAsSubtitle</key>
+			<true/>
+			<key>sections</key>
+			<array>
+				<dict>
+					<key>sectionType</key>
+					<string>Visible</string>
+				</dict>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>🔆 Brightness threshold</string>
+			<key>footerText</key>
+			<string>A request is blocked when it is brighter than the current level by more than this (default 0.15 = 15% of the slider). Lower is stricter
+Doesn't apply to Apple Wallet pass sheets</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>defaults</key>
+			<string>com.qn.antiflashbang</string>
+			<key>key</key>
+			<string>MaxJump</string>
+			<key>default</key>
+			<real>0.15</real>
+			<key>min</key>
+			<real>0.05</real>
+			<key>max</key>
+			<real>0.4</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>🛠️ Troubleshooting</string>
+			<key>footerText</key>
+			<string>Turn on Debug log, reproduce the problem, then share or copy the log
+Turn off this option will delete the existing log</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>id</key>
+			<string>debugSwitch</string>
+			<key>label</key>
+			<string>Debug log</string>
+			<key>defaults</key>
+			<string>com.qn.antiflashbang</string>
+			<key>key</key>
+			<string>Debug</string>
+			<key>default</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>id</key>
+			<string>shareLog</string>
+			<key>action</key>
+			<string>shareDebugLog</string>
+			<key>label</key>
+			<string>📤 Share log</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>id</key>
+			<string>copyLog</string>
+			<key>action</key>
+			<string>copyDebugLog</string>
+			<key>label</key>
+			<string>📋 Copy log</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>id</key>
+			<string>clearLog</string>
+			<key>action</key>
+			<string>clearDebugLog</string>
+			<key>label</key>
+			<string>🗑️ Clear log</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ℹ️ About</string>
+			<key>footerText</key>
+			<string>© 2026 Qn (Đạt Nguyễn)
+Licensed under the MIT License</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTitleValueCell</string>
+			<key>get</key>
+			<string>tweakVersion:</string>
+			<key>label</key>
+			<string>Version</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>action</key>
+			<string>openSourceCode</string>
+			<key>label</key>
+			<string>Source Code (GitHub)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>action</key>
+			<string>openTwitter</string>
+			<key>label</key>
+			<string>Twitter (Đạt)</string>
+		</dict>
+	</array>
+</dict>
+</plist>

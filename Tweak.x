@@ -1,0 +1,124 @@
+#import <UIKit/UIKit.h>
+#include <notify.h>
+#import <version.h>
+#import "AFBPrefs.h"
+#import "AFBLog.h"
+
+@interface SBApplication : NSObject
+@property (nonatomic, readonly) NSString *bundleIdentifier;
+@end
+
+@interface UIApplication (AntiFlashBang)
+- (SBApplication *)_accessibilityFrontMostApplication;   // SpringBoard only
+@end
+
+static float (*AFBGetCurrentBrightness)(void);
+
+// A request that raises brightness this much above the current level counts as a "flashbang". No fixed target
+// level, because some apps only go up to 0.7 (ShopeePay). Brightness swipes in video players move in smaller
+// steps (Infuse: <= 0.13).
+static float AFBMaxJump(void) {
+    NSNumber *value = AFBPrefsLoad()[AFB_MAX_JUMP];
+    return value ? value.floatValue : AFB_DEFAULT_MAX_JUMP;
+}
+
+static BOOL AFBIsEnabled(void) {
+    NSNumber *value = AFBPrefsLoad()[AFB_ENABLED];
+    return value ? value.boolValue : YES;
+}
+
+static BOOL AFBIsBlockedApp(NSString *bundleID) {
+    if (!AFBIsEnabled()) return NO;
+    id blocked = AFBPrefsLoad()[AFB_BLOCKED_APPS];
+    return bundleID && [blocked isKindOfClass:NSArray.class] && [blocked containsObject:bundleID];
+}
+
+// In PassbookUIService the pass UI is embedded by another app, and this process can't tell which one
+// (_hostApplicationBundleIdentifier returns nil). So SpringBoard, which knows the frontmost app, publishes the
+// answer to "block or not" as the state of a Darwin notification, which a sandboxed process can still read.
+// With no frontmost app (lock screen, home screen) it counts as Wallet.
+static int AFBStateToken(void) {
+    static int token = NOTIFY_TOKEN_INVALID;
+    if (token == NOTIFY_TOKEN_INVALID) notify_register_check("com.qn.antiflashbang/blockFrontApp", &token);
+    return token;
+}
+
+static BOOL AFBShouldBlockPassKit(void) {
+    NSString *bundleID = NSBundle.mainBundle.bundleIdentifier;
+    if ([bundleID isEqualToString:@"com.apple.Passbook"]) return AFBIsBlockedApp(bundleID);
+    if (!AFBIsEnabled()) return NO;   // takes effect at once, without waiting for an app switch
+    uint64_t state = 0;
+    notify_get_state(AFBStateToken(), &state);
+    return state != 0;
+}
+
+// An app calling -[UIScreen setBrightness:] doesn't set the brightness itself: the value goes into its scene
+// settings, and SpringBoard calls this function to apply it. Control Center, the hardware buttons and
+// auto-brightness don't come through here.
+%group SpringBoardBrightness
+%hookf(void, BKSDisplayBrightnessSetWithImplicitTransaction, float value) {
+    float current = AFBGetCurrentBrightness();
+    BOOL block = value - current > AFBMaxJump();
+    // Only the frontmost app can change the brightness, so that is the caller.
+    NSString *app = block ? [UIApplication.sharedApplication _accessibilityFrontMostApplication].bundleIdentifier : nil;
+    block = block && AFBIsBlockedApp(app);
+    AFBLog("app brightness %.3f (current %.3f) %@ %@", value, current, block ? @"BLOCKED" : @"passed", app ?: @"");
+    if (block) return;
+    %orig;
+}
+
+// Tell PassbookUIService whether the frontmost app is blocked. Recomputed on every app switch, so a change to
+// the list in Settings applies when you return to the app.
+%hook SpringBoard
+- (void)frontDisplayDidChange:(id)display {
+    %orig;
+    NSString *app = [display respondsToSelector:@selector(bundleIdentifier)] ? [display bundleIdentifier] : nil;
+    BOOL block = AFBIsBlockedApp(app ?: @"com.apple.Passbook");
+    notify_set_state(AFBStateToken(), block);
+    AFBLog("front app %@ -> block passes %d", app, block);
+}
+%end
+%end
+
+// The "Add to Wallet" sheet takes another path: PassKit sets a minimum brightness (nits) through CoreBrightness.
+// Force that minimum to 0 (off), which is what PassKit itself does to release it, only for the chosen apps.
+%group PassKitBacklight
+%hook PKBacklightController
+- (void)_updateBacklightNits:(float)nits period:(double)period disableWhitePointShift:(BOOL)disable {
+    BOOL block = AFBShouldBlockPassKit();
+    AFBLog("PKBacklightController nits %.1f period %.2f whitePoint %d -> %@", nits, period, disable, block ? @"forced 0" : @"passed");
+    if (!block) {
+        %orig;
+        return;
+    }
+    %orig(0.0f, period, NO);
+}
+%end
+%end
+
+// Some iOS 14 releases (14.8) have no disableWhitePointShift: argument
+%group PassKitBacklightIOS14
+%hook PKBacklightController
+- (void)_updateBacklightNits:(float)nits period:(double)period {
+    BOOL block = AFBShouldBlockPassKit();
+    AFBLog("PKBacklightController nits %.1f period %.2f -> %@", nits, period, block ? @"forced 0" : @"passed");
+    %orig(block ? 0.0f : nits, period);
+}
+%end
+%end
+
+%ctor {
+    NSString *bundleID = NSBundle.mainBundle.bundleIdentifier;
+    AFBLog("loaded in %@", bundleID);
+    if (![bundleID isEqualToString:@"com.apple.springboard"]) {
+        %init(PassKitBacklight);
+        if (!IS_IOS_OR_NEWER(iOS_15_0)) %init(PassKitBacklightIOS14);
+        return;
+    }
+    MSImageRef bks = MSGetImageByName("/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices");
+    void *set = bks ? MSFindSymbol(bks, "_BKSDisplayBrightnessSetWithImplicitTransaction") : NULL;
+    void *get = bks ? MSFindSymbol(bks, "_BKSDisplayBrightnessGetCurrent") : NULL;
+    AFBGetCurrentBrightness = (float (*)(void))get;
+    if (set && get) %init(SpringBoardBrightness, BKSDisplayBrightnessSetWithImplicitTransaction = set);
+    else AFBLog("BackBoardServices symbols not found");
+}
