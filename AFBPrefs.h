@@ -9,8 +9,11 @@
 #define AFB_BLOCKED_APPS @"BlockedApps"
 #define AFB_MAX_JUMP     @"MaxJump"
 #define AFB_DEBUG_LOG    @"Debug"
+#define AFB_ALLOW_BRIGHT @"AllowWhenBright"
+#define AFB_BRIGHT_LEVEL @"BrightLevel"
 
-#define AFB_DEFAULT_MAX_JUMP 0.15f
+#define AFB_DEFAULT_MAX_JUMP 0.1f
+#define AFB_DEFAULT_BRIGHT_LEVEL 0.8f
 
 static inline NSString *AFBPrefsPath(void) {
     return jbroot(@"/var/mobile/Library/Preferences/com.qn.antiflashbang.plist");

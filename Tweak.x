@@ -15,8 +15,8 @@
 static float (*AFBGetCurrentBrightness)(void);
 
 // A request that raises brightness this much above the current level counts as a "flashbang". No fixed target
-// level, because some apps only go up to 0.7 (ShopeePay). Brightness swipes in video players move in smaller
-// steps (Infuse: <= 0.13).
+// level, because some apps only go up to 0.7 (ShopeePay). Brightness swipes in video players can step by more
+// than the default (Infuse: <= 0.13), but those apps aren't meant to be on the blocked list.
 static float AFBMaxJump(void) {
     NSNumber *value = AFBPrefsLoad()[AFB_MAX_JUMP];
     return value ? value.floatValue : AFB_DEFAULT_MAX_JUMP;
@@ -25,6 +25,14 @@ static float AFBMaxJump(void) {
 static BOOL AFBIsEnabled(void) {
     NSNumber *value = AFBPrefsLoad()[AFB_ENABLED];
     return value ? value.boolValue : YES;
+}
+
+// Optional (off by default): a screen that is already bright, e.g. outdoors in daylight, may be raised further.
+static BOOL AFBIsAlreadyBright(float current) {
+    NSDictionary *prefs = AFBPrefsLoad();
+    if (![prefs[AFB_ALLOW_BRIGHT] boolValue]) return NO;
+    NSNumber *level = prefs[AFB_BRIGHT_LEVEL];
+    return current > (level ? level.floatValue : AFB_DEFAULT_BRIGHT_LEVEL);
 }
 
 static BOOL AFBIsBlockedApp(NSString *bundleID) {
@@ -44,6 +52,7 @@ static int AFBStateToken(void) {
 }
 
 static BOOL AFBShouldBlockPassKit(void) {
+    if (AFBIsAlreadyBright(UIScreen.mainScreen.brightness)) return NO;
     NSString *bundleID = NSBundle.mainBundle.bundleIdentifier;
     if ([bundleID isEqualToString:@"com.apple.Passbook"]) return AFBIsBlockedApp(bundleID);
     if (!AFBIsEnabled()) return NO;   // takes effect at once, without waiting for an app switch
@@ -58,7 +67,7 @@ static BOOL AFBShouldBlockPassKit(void) {
 %group SpringBoardBrightness
 %hookf(void, BKSDisplayBrightnessSetWithImplicitTransaction, float value) {
     float current = AFBGetCurrentBrightness();
-    BOOL block = value - current > AFBMaxJump();
+    BOOL block = value - current > AFBMaxJump() && !AFBIsAlreadyBright(current);
     // Only the frontmost app can change the brightness, so that is the caller.
     NSString *app = block ? [UIApplication.sharedApplication _accessibilityFrontMostApplication].bundleIdentifier : nil;
     block = block && AFBIsBlockedApp(app);
@@ -86,7 +95,7 @@ static BOOL AFBShouldBlockPassKit(void) {
 %hook PKBacklightController
 - (void)_updateBacklightNits:(float)nits period:(double)period disableWhitePointShift:(BOOL)disable {
     BOOL block = AFBShouldBlockPassKit();
-    AFBLog("PKBacklightController nits %.1f period %.2f whitePoint %d -> %@", nits, period, disable, block ? @"forced 0" : @"passed");
+    AFBLog("PKBacklightController nits %.1f period %.2f whitePoint %d (current %.3f) -> %@", nits, period, disable, UIScreen.mainScreen.brightness, block ? @"forced 0" : @"passed");
     if (!block) {
         %orig;
         return;
@@ -101,7 +110,7 @@ static BOOL AFBShouldBlockPassKit(void) {
 %hook PKBacklightController
 - (void)_updateBacklightNits:(float)nits period:(double)period {
     BOOL block = AFBShouldBlockPassKit();
-    AFBLog("PKBacklightController nits %.1f period %.2f -> %@", nits, period, block ? @"forced 0" : @"passed");
+    AFBLog("PKBacklightController nits %.1f period %.2f (current %.3f) -> %@", nits, period, UIScreen.mainScreen.brightness, block ? @"forced 0" : @"passed");
     %orig(block ? 0.0f : nits, period);
 }
 %end

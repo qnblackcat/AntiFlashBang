@@ -66,7 +66,7 @@ Changes apply immediately</string>
 			<key>label</key>
 			<string>🔆 Brightness threshold</string>
 			<key>footerText</key>
-			<string>A request is blocked when it is brighter than the current level by more than this (default 0.15 = 15% of the slider). Lower is stricter
+			<string>A request is blocked when it is brighter than the current level by more than this (default 0.1 = 10% of the slider). Lower is stricter
 Doesn't apply to Apple Wallet pass sheets</string>
 		</dict>
 		<dict>
@@ -77,11 +77,47 @@ Doesn't apply to Apple Wallet pass sheets</string>
 			<key>key</key>
 			<string>MaxJump</string>
 			<key>default</key>
-			<real>0.15</real>
+			<real>0.1</real>
 			<key>min</key>
 			<real>0.05</real>
 			<key>max</key>
 			<real>0.4</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>☀️ Bright screen</string>
+			<key>footerText</key>
+			<string>When on, apps may raise the brightness if the screen is already brighter than the level below (default 0.8 = 80% brightness), e.g. outdoors in daylight</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Allow when already bright</string>
+			<key>defaults</key>
+			<string>com.qn.antiflashbang</string>
+			<key>key</key>
+			<string>AllowWhenBright</string>
+			<key>default</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>defaults</key>
+			<string>com.qn.antiflashbang</string>
+			<key>key</key>
+			<string>BrightLevel</string>
+			<key>default</key>
+			<real>0.8</real>
+			<key>min</key>
+			<real>0.5</real>
+			<key>max</key>
+			<real>0.95</real>
 			<key>showValue</key>
 			<true/>
 		</dict>
