@@ -3,8 +3,9 @@
 Prevents the apps you choose from **raising the screen brightness** (QR codes, payment codes, membership cards, tickets...).
 
 - Pick the apps in **AntiFlashBang → Blocked apps**. None are blocked by default.
-- Only sudden jumps are blocked, so smooth changes such as brightness swipes in video players still work. The threshold is adjustable (default: more than 15% of the slider).
-- Control Center, the hardware buttons and auto-brightness are not affected.
+- Only sudden jumps are blocked, so small, smooth changes still pass.
+- Optional: apps may raise the brightness when the screen is already bright (above 80%, adjustable), e.g. outdoors.
+- Experimental Tilt to Brighten: after a block, turn the phone towards the scanner (away from your face) and the brightness goes up; turn it back and it dims again. 
 - Requires iOS 14 or later.
 
 ## Build
