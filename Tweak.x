@@ -41,6 +41,23 @@ static BOOL AFBIsBlockedApp(NSString *bundleID) {
     return bundleID && [blocked isKindOfClass:NSArray.class] && [blocked containsObject:bundleID];
 }
 
+// SpringBoard only, main queue. An app may ask several times for the same QR screen: count those once.
+static void AFBCountBlocked(NSString *app) {
+    static NSMutableDictionary<NSString *, NSDate *> *lastBlocked;
+    NSNumber *enabled = AFBPrefsLoad()[AFB_STATS];
+    if (!app || (enabled && !enabled.boolValue)) return;   // on by default
+    if (!lastBlocked) lastBlocked = [NSMutableDictionary new];
+    NSDate *last = lastBlocked[app];
+    lastBlocked[app] = [NSDate date];
+    if (last && -last.timeIntervalSinceNow < 10) return;
+    NSString *path = AFBStatsPath();
+    NSMutableDictionary *stats = [NSMutableDictionary dictionaryWithContentsOfFile:path] ?: [NSMutableDictionary new];
+    stats[app] = @([stats[app] integerValue] + 1);
+    [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent
+                            withIntermediateDirectories:YES attributes:nil error:NULL];
+    if (![stats writeToFile:path atomically:YES]) AFBLog("couldn't write %@", path);
+}
+
 // In PassbookUIService the pass UI is embedded by another app, and this process can't tell which one
 // (_hostApplicationBundleIdentifier returns nil). So SpringBoard, which knows the frontmost app, publishes the
 // answer to "block or not" as the state of a Darwin notification, which a sandboxed process can still read.
@@ -72,7 +89,10 @@ static BOOL AFBShouldBlockPassKit(void) {
     NSString *app = block ? [UIApplication.sharedApplication _accessibilityFrontMostApplication].bundleIdentifier : nil;
     block = block && AFBIsBlockedApp(app);
     AFBLog("app brightness %.3f (current %.3f) %@ %@", value, current, block ? @"BLOCKED" : @"passed", app ?: @"");
-    if (block) return;
+    if (block) {
+        dispatch_async(dispatch_get_main_queue(), ^{ AFBCountBlocked(app); });
+        return;
+    }
     %orig;
 }
 
@@ -100,6 +120,7 @@ static BOOL AFBShouldBlockPassKit(void) {
         %orig;
         return;
     }
+    if (nits > 0) notify_post(AFB_PASS_BLOCKED_NOTIFICATION);   // 0 releases the backlight: nothing was dodged
     %orig(0.0f, period, NO);
 }
 %end
@@ -111,6 +132,7 @@ static BOOL AFBShouldBlockPassKit(void) {
 - (void)_updateBacklightNits:(float)nits period:(double)period {
     BOOL block = AFBShouldBlockPassKit();
     AFBLog("PKBacklightController nits %.1f period %.2f (current %.3f) -> %@", nits, period, UIScreen.mainScreen.brightness, block ? @"forced 0" : @"passed");
+    if (block && nits > 0) notify_post(AFB_PASS_BLOCKED_NOTIFICATION);
     %orig(block ? 0.0f : nits, period);
 }
 %end
@@ -128,6 +150,11 @@ static BOOL AFBShouldBlockPassKit(void) {
     void *set = bks ? MSFindSymbol(bks, "_BKSDisplayBrightnessSetWithImplicitTransaction") : NULL;
     void *get = bks ? MSFindSymbol(bks, "_BKSDisplayBrightnessGetCurrent") : NULL;
     AFBGetCurrentBrightness = (float (*)(void))get;
+    int token;
+    notify_register_dispatch(AFB_PASS_BLOCKED_NOTIFICATION, &token, dispatch_get_main_queue(), ^(int t) {
+        NSString *app = [UIApplication.sharedApplication _accessibilityFrontMostApplication].bundleIdentifier;
+        AFBCountBlocked(app ?: @"com.apple.Passbook");
+    });
     if (set && get) %init(SpringBoardBrightness, BKSDisplayBrightnessSetWithImplicitTransaction = set);
     else AFBLog("BackBoardServices symbols not found");
 }

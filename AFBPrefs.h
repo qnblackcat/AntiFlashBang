@@ -11,6 +11,7 @@
 #define AFB_DEBUG_LOG    @"Debug"
 #define AFB_ALLOW_BRIGHT @"AllowWhenBright"
 #define AFB_BRIGHT_LEVEL @"BrightLevel"
+#define AFB_STATS        @"Stats"
 
 #define AFB_DEFAULT_MAX_JUMP 0.1f
 #define AFB_DEFAULT_BRIGHT_LEVEL 0.8f
@@ -18,6 +19,15 @@
 static inline NSString *AFBPrefsPath(void) {
     return jbroot(@"/var/mobile/Library/Preferences/com.qn.antiflashbang.plist");
 }
+
+// How many brightness requests were blocked, per bundle ID. Its own file, so that SpringBoard (the only writer)
+// never races with Settings saving the plist above.
+static inline NSString *AFBStatsPath(void) {
+    return jbroot(@"/var/mobile/Library/Preferences/com.qn.antiflashbang.stats.plist");
+}
+
+// Posted by a process that blocked a pass sheet; SpringBoard counts it (those processes can't write the file).
+#define AFB_PASS_BLOCKED_NOTIFICATION "com.qn.antiflashbang/blockedPass"
 
 // Parsed again only when the file changed (the plist is written atomically, so every save is a new inode):
 // changes in Settings apply at once without parsing on every brightness change.
