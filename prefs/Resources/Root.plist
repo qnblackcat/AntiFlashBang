@@ -11,6 +11,11 @@
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>✅ General</string>
+			<key>id</key>
+			<string>generalGroup</string>
+			<key>footerText</key>
+			<string>While a blocked code is open, turn the phone away from your face to brighten it. Turn it back to dim again
+e.g. when holding out your phone to have a code scanned.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -23,6 +28,20 @@
 			<string>Enabled</string>
 			<key>default</key>
 			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>Tilt to brighten (Experimental)</string>
+			<key>id</key>
+			<string>tiltSwitch</string>
+			<key>defaults</key>
+			<string>com.qn.antiflashbang</string>
+			<key>key</key>
+			<string>RaiseWhenShown</string>
+			<key>default</key>
+			<false/>
 		</dict>
 		<dict>
 			<key>cell</key>

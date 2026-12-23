@@ -12,6 +12,7 @@
 #define AFB_ALLOW_BRIGHT @"AllowWhenBright"
 #define AFB_BRIGHT_LEVEL @"BrightLevel"
 #define AFB_STATS        @"Stats"
+#define AFB_RAISE_WHEN_SHOWN @"RaiseWhenShown"
 
 #define AFB_DEFAULT_MAX_JUMP 0.1f
 #define AFB_DEFAULT_BRIGHT_LEVEL 0.8f

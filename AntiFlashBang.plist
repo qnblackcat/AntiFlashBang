@@ -11,6 +11,12 @@
 			<string>com.apple.PassbookUISceneService</string>
 			<string>com.apple.Passbook</string>
 		</array>
+		<key>Executables</key>
+		<array>
+			<string>backboardd</string>
+		</array>
+		<key>Mode</key>
+		<string>Any</string>
 	</dict>
 </dict>
 </plist>

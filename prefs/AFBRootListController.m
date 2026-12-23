@@ -1,5 +1,6 @@
 #import "AFBRootListController.h"
 #import <Preferences/PSSpecifier.h>
+#import <LocalAuthentication/LocalAuthentication.h>
 #import <dlfcn.h>
 #include <sys/utsname.h>
 #import "../AFBPrefs.h"
@@ -11,6 +12,13 @@
 + (instancetype)applicationProxyForIdentifier:(NSString *)identifier;
 @property (nonatomic, readonly) NSString *localizedName;
 @end
+
+// The hardware, whether or not a face is enrolled
+static BOOL AFBHasFaceID(void) {
+    LAContext *context = [LAContext new];
+    [context canEvaluatePolicy:LAPolicyDeviceOwnerAuthenticationWithBiometrics error:NULL];   // fills in biometryType
+    return context.biometryType == LABiometryTypeFaceID;
+}
 
 @implementation AFBRootListController {
     NSArray<PSSpecifier *> *_logRows;
@@ -33,6 +41,13 @@
         if (![AFBPrefsLoad()[AFB_DEBUG_LOG] boolValue]) [specs removeObjectsInArray:logRows];
         NSNumber *stats = AFBPrefsLoad()[AFB_STATS];
         if (stats && !stats.boolValue) [specs removeObjectsInArray:statsRows];
+        // "Tilt to brighten" needs Face ID: without it, drop the switch and the footer explaining it
+        if (!AFBHasFaceID()) {
+            for (PSSpecifier *spec in [specs copy]) {
+                if ([spec.identifier isEqualToString:@"tiltSwitch"]) [specs removeObject:spec];
+                else if ([spec.identifier isEqualToString:@"generalGroup"]) [spec removePropertyForKey:@"footerText"];
+            }
+        }
         _specifiers = specs;
     }
     return _specifiers;
