@@ -10,7 +10,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>✅ General</string>
+			<string>General</string>
 			<key>id</key>
 			<string>generalGroup</string>
 			<key>footerText</key>
@@ -22,6 +22,8 @@ e.g. when holding out your phone to have a code scanned.</string>
 			<string>PSSwitchCell</string>
 			<key>label</key>
 			<string>Enabled</string>
+			<key>symbol</key>
+			<string>power</string>
 			<key>defaults</key>
 			<string>com.qn.antiflashbang</string>
 			<key>key</key>
@@ -34,6 +36,8 @@ e.g. when holding out your phone to have a code scanned.</string>
 			<string>PSSwitchCell</string>
 			<key>label</key>
 			<string>Tilt to brighten (Experimental)</string>
+			<key>symbol</key>
+			<string>iphone.radiowaves.left.and.right</string>
 			<key>id</key>
 			<string>tiltSwitch</string>
 			<key>defaults</key>
@@ -47,7 +51,7 @@ e.g. when holding out your phone to have a code scanned.</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>📱 Apps</string>
+			<string>Apps</string>
 			<key>footerText</key>
 			<string>Only the apps you turn on are blocked from raising the screen brightness. None are blocked by default
 Changes apply immediately</string>
@@ -57,6 +61,8 @@ Changes apply immediately</string>
 			<string>PSLinkListCell</string>
 			<key>label</key>
 			<string>Blocked apps</string>
+			<key>symbol</key>
+			<string>square.grid.2x2</string>
 			<key>detail</key>
 			<string>ATLApplicationListMultiSelectionController</string>
 			<key>defaults</key>
@@ -83,7 +89,7 @@ Changes apply immediately</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>🔆 Brightness threshold</string>
+			<string>Brightness threshold</string>
 			<key>footerText</key>
 			<string>A request is blocked when it is brighter than the current level by more than this (default 0.1 = 10% of the slider). Lower is stricter
 Doesn't apply to Apple Wallet pass sheets</string>
@@ -108,7 +114,7 @@ Doesn't apply to Apple Wallet pass sheets</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>☀️ Bright screen</string>
+			<string>Bright screen</string>
 			<key>footerText</key>
 			<string>When on, apps may raise the brightness if the screen is already brighter than the level below (default 0.8 = 80% brightness), e.g. outdoors in daylight</string>
 		</dict>
@@ -117,6 +123,8 @@ Doesn't apply to Apple Wallet pass sheets</string>
 			<string>PSSwitchCell</string>
 			<key>label</key>
 			<string>Allow when already bright</string>
+			<key>symbol</key>
+			<string>sun.max</string>
 			<key>defaults</key>
 			<string>com.qn.antiflashbang</string>
 			<key>key</key>
@@ -144,7 +152,7 @@ Doesn't apply to Apple Wallet pass sheets</string>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>📊 Stats</string>
+			<string>Stats</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -153,6 +161,8 @@ Doesn't apply to Apple Wallet pass sheets</string>
 			<string>statsSwitch</string>
 			<key>label</key>
 			<string>Count dodged flashbangs</string>
+			<key>symbol</key>
+			<string>chart.bar</string>
 			<key>defaults</key>
 			<string>com.qn.antiflashbang</string>
 			<key>key</key>
@@ -169,6 +179,8 @@ Doesn't apply to Apple Wallet pass sheets</string>
 			<string>dodgedCount:</string>
 			<key>label</key>
 			<string>Flashbangs dodged</string>
+			<key>symbol</key>
+			<string>shield</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -179,12 +191,14 @@ Doesn't apply to Apple Wallet pass sheets</string>
 			<string>topOffender:</string>
 			<key>label</key>
 			<string>Top offender</string>
+			<key>symbol</key>
+			<string>flame</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>🛠️ Troubleshooting</string>
+			<string>Troubleshooting</string>
 			<key>footerText</key>
 			<string>Turn on Debug log, reproduce the problem, then share or copy the log
 Turn off this option will delete the existing log</string>
@@ -196,6 +210,8 @@ Turn off this option will delete the existing log</string>
 			<string>debugSwitch</string>
 			<key>label</key>
 			<string>Debug log</string>
+			<key>symbol</key>
+			<string>ladybug</string>
 			<key>defaults</key>
 			<string>com.qn.antiflashbang</string>
 			<key>key</key>
@@ -211,7 +227,11 @@ Turn off this option will delete the existing log</string>
 			<key>action</key>
 			<string>shareDebugLog</string>
 			<key>label</key>
-			<string>📤 Share log</string>
+			<string>Share log</string>
+			<key>symbol</key>
+			<string>square.and.arrow.up</string>
+			<key>cellClass</key>
+			<string>AFBButtonCell</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -221,7 +241,11 @@ Turn off this option will delete the existing log</string>
 			<key>action</key>
 			<string>copyDebugLog</string>
 			<key>label</key>
-			<string>📋 Copy log</string>
+			<string>Copy log</string>
+			<key>symbol</key>
+			<string>doc.on.doc</string>
+			<key>cellClass</key>
+			<string>AFBButtonCell</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -231,13 +255,17 @@ Turn off this option will delete the existing log</string>
 			<key>action</key>
 			<string>clearDebugLog</string>
 			<key>label</key>
-			<string>🗑️ Clear log</string>
+			<string>Clear log</string>
+			<key>symbol</key>
+			<string>trash</string>
+			<key>cellClass</key>
+			<string>AFBDestructiveCell</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>ℹ️ About</string>
+			<string>About</string>
 			<key>footerText</key>
 			<string>© 2026 Qn (Đạt Nguyễn)
 Licensed under the MIT License</string>
@@ -249,6 +277,8 @@ Licensed under the MIT License</string>
 			<string>tweakVersion:</string>
 			<key>label</key>
 			<string>Version</string>
+			<key>symbol</key>
+			<string>info.circle</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -257,6 +287,10 @@ Licensed under the MIT License</string>
 			<string>openSourceCode</string>
 			<key>label</key>
 			<string>Source Code (GitHub)</string>
+			<key>symbol</key>
+			<string>chevron.left.forwardslash.chevron.right</string>
+			<key>cellClass</key>
+			<string>AFBButtonCell</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -265,6 +299,10 @@ Licensed under the MIT License</string>
 			<string>openTwitter</string>
 			<key>label</key>
 			<string>Twitter (Đạt)</string>
+			<key>symbol</key>
+			<string>at</string>
+			<key>cellClass</key>
+			<string>AFBButtonCell</string>
 		</dict>
 	</array>
 </dict>

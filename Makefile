@@ -1,6 +1,6 @@
 TARGET = iphone:clang:16.5:14.0
 ARCHS = arm64 arm64e
-INSTALL_TARGET_PROCESSES = backboardd SpringBoard PassbookUIService PassbookUISceneService Passbook Preferences
+INSTALL_TARGET_PROCESSES = backboardd PassbookUIService PassbookUISceneService Passbook Preferences TweakPrefs
 
 include $(THEOS)/makefiles/common.mk
 

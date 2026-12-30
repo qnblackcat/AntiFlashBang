@@ -1,5 +1,6 @@
 #import "AFBRootListController.h"
 #import <Preferences/PSSpecifier.h>
+#import <Preferences/PSTableCell.h>
 #import <LocalAuthentication/LocalAuthentication.h>
 #import <dlfcn.h>
 #include <sys/utsname.h>
@@ -20,9 +21,65 @@ static BOOL AFBHasFaceID(void) {
     return context.biometryType == LABiometryTypeFaceID;
 }
 
+// a button that keeps its symbol: iOS 27 drops it from the stock button cell
+@interface AFBButtonCell : PSTableCell
+@end
+
+@implementation AFBButtonCell
+@end
+
+// a button with a red title, for what cannot be undone
+@interface AFBDestructiveCell : PSTableCell
+@end
+
+@implementation AFBDestructiveCell
+// here, as the cell paints its title again after it is made
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    self.textLabel.textColor = UIColor.systemRedColor;
+    self.textLabel.highlightedTextColor = UIColor.systemRedColor;
+}
+@end
+
+// Same canvas for every symbol, so the labels line up. "link" stands in for a symbol this iOS doesn't have.
+static UIImage *AFBIcon(NSString *name, UIColor *color) {
+    UIImage *symbol = [UIImage systemImageNamed:name withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19]]
+        ?: [UIImage systemImageNamed:@"link"];
+    symbol = [symbol imageWithTintColor:color renderingMode:UIImageRenderingModeAlwaysOriginal];
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(29, 29)] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        CGSize size = symbol.size;
+        [symbol drawInRect:CGRectMake((29 - size.width) / 2, (29 - size.height) / 2, size.width, size.height)];
+    }];
+}
+
 @implementation AFBRootListController {
     NSArray<PSSpecifier *> *_logRows;
     NSArray<PSSpecifier *> *_statsRows;
+}
+
+// the tweak icon above the name, in place of the title in the navigation bar
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.navigationItem.titleView = [UIView new];
+    UIImage *logo = [UIImage imageNamed:@"logo" inBundle:[NSBundle bundleForClass:self.class] compatibleWithTraitCollection:nil];
+    CGFloat width = self.view.bounds.size.width;
+    CGFloat top = logo ? 100 : 0;
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, top + 56)];
+    if (logo) {
+        UIImageView *image = [[UIImageView alloc] initWithImage:logo];
+        image.frame = CGRectMake((width - 88) / 2, 8, 88, 88);
+        image.layer.cornerRadius = 20;
+        image.clipsToBounds = YES;
+        image.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
+        [header addSubview:image];
+    }
+    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(0, top, width, 44)];
+    title.text = @"AntiFlashBang";
+    title.font = [UIFont systemFontOfSize:30 weight:UIFontWeightBold];
+    title.textAlignment = NSTextAlignmentCenter;
+    title.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    [header addSubview:title];
+    self.table.tableHeaderView = header;
 }
 
 - (NSArray *)specifiers {
@@ -33,6 +90,9 @@ static BOOL AFBHasFaceID(void) {
         NSMutableArray *logRows = [NSMutableArray array];
         NSMutableArray *statsRows = [NSMutableArray array];
         for (PSSpecifier *spec in specs) {
+            NSString *symbol = spec.properties[@"symbol"];
+            UIColor *color = [spec.identifier isEqualToString:@"clearLog"] ? UIColor.systemRedColor : UIColor.systemBlueColor;
+            if (symbol) [spec setProperty:AFBIcon(symbol, color) forKey:@"iconImage"];
             if ([@[@"shareLog", @"copyLog", @"clearLog"] containsObject:spec.identifier]) [logRows addObject:spec];
             if ([@[@"dodged", @"topOffender"] containsObject:spec.identifier]) [statsRows addObject:spec];
         }
